@@ -260,3 +260,11 @@ def test_ddof_nans(func, dtype):
     for axis in [None, 0, 1, -1]:
         result = func(array, axis=axis, ddof=3)
         assert np.isnan(result)
+
+
+@pytest.mark.parametrize("axis", [None, 1])
+def test_nanmean_float32_accumulation(axis):
+    a = np.full((1, 4096), 0.1, dtype=np.float32)
+    a[0, :2] = [np.nan, 0.2]
+    expected = np.nanmean(a, axis=axis, dtype=np.float64).astype(np.float32)
+    assert_equal(np.asarray(bn.nanmean(a, axis=axis)), expected)
