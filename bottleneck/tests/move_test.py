@@ -271,3 +271,18 @@ def test_move_sum_after_large_value_leaves():
     desired = bn.slow.move_sum(c, window=3, min_count=1)
     assert actual[-1] == np.float32(27.0)
     assert_array_almost_equal(actual, desired, 5)
+
+
+def test_move_sum_successive_decreases():
+    a = 100.0 ** np.arange(9, -1, -1)
+    a[1] += 4
+    expected = a[:-1] + a[1:]
+    np.testing.assert_array_equal(bn.move_sum(a, 2)[1:], expected)
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_move_sum_infinities_leave_window(dtype):
+    a = np.array([np.inf, -np.inf, np.nan, 2, 4, 8], dtype=dtype)
+    with np.errstate(invalid="ignore"):
+        actual = bn.move_sum(a, 3, min_count=2)
+    np.testing.assert_array_equal(actual, [np.nan, np.nan, np.nan, -np.inf, 6, 14])

@@ -99,44 +99,31 @@ MOVE(move_sum, DTYPE0) {
             YI(DTYPE0) = count >= min_count ? asum : BN_NAN;
         }
         WHILE2 {
-            ai = AI(DTYPE0);
-            aold = AOLD(DTYPE0);
-            if (ai == ai) {
-                if (aold == aold) {
-                    asum += ai - aold;
-                } else {
+            npy_intp start = it.i;
+            npy_intp length = it.length - start;
+            npy_intp j;
+            if (length > window) length = window;
+
+            /* A window straddles at most two window-sized blocks. Store the
+               prefix of the new block, then add the suffix of the old one.
+               No sum contains a value that has already left the window. */
+            asum = 0;
+            for (j = 0; j < length; j++) {
+                ai = AI(DTYPE0);
+                aold = AOLD(DTYPE0);
+                if (ai == ai) {
                     asum += ai;
                     count++;
                 }
-            } else {
-                if (aold == aold) {
-                    asum -= aold;
-                    count--;
-                }
+                if (aold == aold) count--;
+                YI(DTYPE0) = count >= min_count ? asum : BN_NAN;
             }
-            /* Subtracting a value near the top of the dtype range can erase
-               the numbers that remain in the window. Add those directly. */
-            if (aold == aold) {
-                double aold_abs = fabs((double)aold);
-                double asum_abs = fabs((double)asum);
-                double abs_cut = sizeof(ai) == sizeof(double) ? 1.0e6 : 1.0e3;
-                double rel_cut = sizeof(ai) == sizeof(double) ? 1.0e3 : 50.0;
-                if (aold_abs > abs_cut &&
-                    aold_abs > rel_cut * (asum_abs + 1.0)) {
-                    npy_intp j;
-                    npy_intp start = it.i - window + 1;
-                    asum = 0;
-                    count = 0;
-                    for (j = start; j <= it.i; j++) {
-                        npy_DTYPE0 v = AX(DTYPE0, j);
-                        if (v == v) {
-                            asum += v;
-                            count++;
-                        }
-                    }
-                }
+            asum = 0;
+            for (j = window - 1; j > 0; j--) {
+                ai = AX(DTYPE0, start - window + j);
+                if (ai == ai) asum += ai;
+                if (j <= length) YX(DTYPE0, start + j - 1) += asum;
             }
-            YI(DTYPE0) = count >= min_count ? asum : BN_NAN;
         }
         NEXT2
     }
@@ -1074,10 +1061,7 @@ move_sum(a, window, min_count=None, axis=-1)
 
 Moving window sum along the specified axis, optionally ignoring NaNs.
 
-This function cannot handle input arrays that contain Inf. When the
-window contains Inf, the output will correctly be Inf. However, when Inf
-moves out of the window, the remaining output values in the slice will
-incorrectly be NaN.
+A window containing both positive and negative infinity has a NaN sum.
 
 Parameters
 ----------
