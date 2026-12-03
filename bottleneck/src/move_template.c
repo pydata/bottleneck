@@ -80,6 +80,14 @@ MOVE(move_sum, DTYPE0) {
     INIT(NPY_DTYPE0)
     BN_BEGIN_ALLOW_THREADS
     WHILE {
+        if (window == 1) {
+            FOR {
+                /* A sum starts at positive zero, including for -0.0. */
+                YX(DTYPE0, INDEX) = 0.0 + AI(DTYPE0);
+            }
+            NEXT2
+            continue;
+        }
         asum = count = 0;
         WHILE0 {
             ai = AI(DTYPE0);
@@ -129,6 +137,13 @@ MOVE(move_sum, DTYPE0) {
     INIT(NPY_DTYPE1)
     BN_BEGIN_ALLOW_THREADS
     WHILE {
+        if (window == 1) {
+            FOR {
+                YX(DTYPE1, INDEX) = AI(DTYPE0);
+            }
+            NEXT2
+            continue;
+        }
         asum = 0;
         WHILE0 {
             asum += AI(DTYPE0);
@@ -1051,10 +1066,8 @@ move_sum(a, window, min_count=None, axis=-1)
 
 Moving window sum along the specified axis, optionally ignoring NaNs.
 
-This function cannot handle input arrays that contain Inf. When the
-window contains Inf, the output will correctly be Inf. However, when Inf
-moves out of the window, the remaining output values in the slice will
-incorrectly be NaN.
+For windows larger than one, when Inf moves out of the window, the
+remaining output values in the slice will incorrectly be NaN.
 
 Parameters
 ----------
