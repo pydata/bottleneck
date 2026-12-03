@@ -1,5 +1,6 @@
 // Copyright 2010-2019 Keith Goodman
 // Copyright 2019 Bottleneck Developers
+#include <math.h>
 #include <stdlib.h>
 #include "bottleneck.h"
 #include "iterators.h"
@@ -98,22 +99,31 @@ MOVE(move_sum, DTYPE0) {
             YI(DTYPE0) = count >= min_count ? asum : BN_NAN;
         }
         WHILE2 {
-            ai = AI(DTYPE0);
-            aold = AOLD(DTYPE0);
-            if (ai == ai) {
-                if (aold == aold) {
-                    asum += ai - aold;
-                } else {
+            npy_intp start = it.i;
+            npy_intp length = it.length - start;
+            npy_intp j;
+            if (length > window) length = window;
+
+            /* A window straddles at most two window-sized blocks. Store the
+               prefix of the new block, then add the suffix of the old one.
+               No sum contains a value that has already left the window. */
+            asum = 0;
+            for (j = 0; j < length; j++) {
+                ai = AI(DTYPE0);
+                aold = AOLD(DTYPE0);
+                if (ai == ai) {
                     asum += ai;
                     count++;
                 }
-            } else {
-                if (aold == aold) {
-                    asum -= aold;
-                    count--;
-                }
+                if (aold == aold) count--;
+                YI(DTYPE0) = count >= min_count ? asum : BN_NAN;
             }
-            YI(DTYPE0) = count >= min_count ? asum : BN_NAN;
+            asum = 0;
+            for (j = window - 1; j > 0; j--) {
+                ai = AX(DTYPE0, start - window + j);
+                if (ai == ai) asum += ai;
+                if (j <= length) YX(DTYPE0, start + j - 1) += asum;
+            }
         }
         NEXT2
     }
@@ -1051,10 +1061,7 @@ move_sum(a, window, min_count=None, axis=-1)
 
 Moving window sum along the specified axis, optionally ignoring NaNs.
 
-This function cannot handle input arrays that contain Inf. When the
-window contains Inf, the output will correctly be Inf. However, when Inf
-moves out of the window, the remaining output values in the slice will
-incorrectly be NaN.
+A window containing both positive and negative infinity has a NaN sum.
 
 Parameters
 ----------
