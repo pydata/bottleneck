@@ -37,6 +37,13 @@ RHEL, Fedora & CentOS
 
    sudo yum install gcc python3-devel
 
+openSUSE
+--------
+
+.. code-block::
+
+   sudo zypper install gcc python3-devel
+
 Windows
 -------
 
