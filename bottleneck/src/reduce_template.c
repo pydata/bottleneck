@@ -1297,9 +1297,10 @@ nansum(a, axis=None)
 
 Sum of array elements along given axis treating NaNs as zero.
 
-The data type (dtype) of the output is the same as the input. On 64-bit
-operating systems, 32-bit input is NOT upcast to 64-bit accumulator and
-return values.
+For native-endian int32, int64, float32 and float64 inputs, the sum is
+accumulated in the input dtype. An array result retains this dtype. A full
+reduction returns a Python int for integer input or a Python float for
+floating-point input.
 
 Parameters
 ----------
@@ -1312,9 +1313,10 @@ axis : {int, None}, optional
 
 Returns
 -------
-y : ndarray
+y : ndarray or scalar
     An array with the same shape as `a`, with the specified axis removed.
-    If `a` is a 0-d array, or if axis is None, a scalar is returned.
+    A scalar is returned when all axes are reduced, including when an axis
+    is specified for a 1-d array.
 
 Notes
 -----
