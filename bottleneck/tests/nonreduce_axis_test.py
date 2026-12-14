@@ -152,6 +152,22 @@ def test_nonreduce_axis(func):
     return reduce_unit_maker(func)
 
 
+@pytest.mark.parametrize("dtype", [np.complex64, np.complex128])
+def test_push_complex(dtype):
+    a = np.array([[1 + 2j, 3 - 4j], [np.nan, np.nan], [np.nan, 2j]], dtype=dtype)
+    expected = a.copy()
+    expected[1] = a[0]
+    actual = bn.push(a, n=1, axis=0)
+    assert actual.dtype == a.dtype
+    assert_array_equal(actual, expected)
+
+
+def test_push_longdouble():
+    value = np.nextafter(np.longdouble(1), np.longdouble(2))
+    a = np.array([value, np.nan], dtype=np.longdouble)
+    assert_array_equal(bn.push(a), [value, value])
+
+
 def test_push():
     """Test push"""
     ns = (0, 1, 2, 3, 4, 5, None)

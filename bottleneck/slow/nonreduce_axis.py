@@ -49,7 +49,9 @@ def push(a, n=None, axis=-1):
     elif ndim == 0:
         return y
     fidx = ~np.isnan(y)
-    recent = np.empty(y.shape[:-1])
+    # Keep the last observation in its original precision when it supports NaN.
+    dtype = y.dtype if np.issubdtype(y.dtype, np.inexact) else np.float64
+    recent = np.empty(y.shape[:-1], dtype=dtype)
     count = np.empty(y.shape[:-1])
     recent.fill(np.nan)
     count.fill(np.nan)
