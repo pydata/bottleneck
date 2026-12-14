@@ -428,7 +428,9 @@ parse_partition(PyObject *args,
         PyObject *tmp;
         switch (nargs) {
             case 2: *n = PyTuple_GET_ITEM(args, 1);
+            BN_FALLTHROUGH;
             case 1: *a = PyTuple_GET_ITEM(args, 0);
+            BN_FALLTHROUGH;
             case 0: break;
             default:
                 TYPE_ERR("wrong number of arguments");
@@ -442,6 +444,7 @@ parse_partition(PyObject *args,
                     return 0;
                 }
                 nkwds_found += 1;
+            BN_FALLTHROUGH;
             case 1:
                 *n = PyDict_GetItem(kwds, pystr_kth);
                 if (*n == NULL) {
@@ -449,6 +452,7 @@ parse_partition(PyObject *args,
                     return 0;
                 }
                 nkwds_found++;
+            BN_FALLTHROUGH;
             case 2:
                 tmp = PyDict_GetItem(kwds, pystr_axis);
                 if (tmp != NULL) {
@@ -472,6 +476,7 @@ parse_partition(PyObject *args,
         switch (nargs) {
             case 3:
                 *axis = PyTuple_GET_ITEM(args, 2);
+            BN_FALLTHROUGH;
             case 2:
                 *n = PyTuple_GET_ITEM(args, 1);
                 *a = PyTuple_GET_ITEM(args, 0);
@@ -498,6 +503,7 @@ parse_rankdata(PyObject *args,
         PyObject *tmp;
         switch (nargs) {
             case 1: *a = PyTuple_GET_ITEM(args, 0);
+            BN_FALLTHROUGH;
             case 0: break;
             default:
                 TYPE_ERR("wrong number of arguments");
@@ -511,6 +517,7 @@ parse_rankdata(PyObject *args,
                     return 0;
                 }
                 nkwds_found += 1;
+            BN_FALLTHROUGH;
             case 1:
                 tmp = PyDict_GetItem(kwds, pystr_axis);
                 if (tmp != NULL) {
@@ -534,6 +541,7 @@ parse_rankdata(PyObject *args,
         switch (nargs) {
             case 2:
                 *axis = PyTuple_GET_ITEM(args, 1);
+            BN_FALLTHROUGH;
             case 1:
                 *a = PyTuple_GET_ITEM(args, 0);
                 break;
@@ -560,7 +568,9 @@ parse_push(PyObject *args,
         PyObject *tmp;
         switch (nargs) {
             case 2: *n = PyTuple_GET_ITEM(args, 1);
+            BN_FALLTHROUGH;
             case 1: *a = PyTuple_GET_ITEM(args, 0);
+            BN_FALLTHROUGH;
             case 0: break;
             default:
                 TYPE_ERR("wrong number of arguments");
@@ -574,12 +584,14 @@ parse_push(PyObject *args,
                     return 0;
                 }
                 nkwds_found += 1;
+            BN_FALLTHROUGH;
             case 1:
                 tmp = PyDict_GetItem(kwds, pystr_n);
                 if (tmp != NULL) {
                     *n = tmp;
                     nkwds_found++;
                 }
+            BN_FALLTHROUGH;
             case 2:
                 tmp = PyDict_GetItem(kwds, pystr_axis);
                 if (tmp != NULL) {
@@ -603,8 +615,10 @@ parse_push(PyObject *args,
         switch (nargs) {
             case 3:
                 *axis = PyTuple_GET_ITEM(args, 2);
+            BN_FALLTHROUGH;
             case 2:
                 *n = PyTuple_GET_ITEM(args, 1);
+            BN_FALLTHROUGH;
             case 1:
                 *a = PyTuple_GET_ITEM(args, 0);
                 break;

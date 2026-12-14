@@ -805,9 +805,13 @@ parse_args(PyObject *args,
                     TYPE_ERR("wrong number of arguments");
                     return 0;
                 }
+            BN_FALLTHROUGH;
             case 3: *min_count = PyTuple_GET_ITEM(args, 2);
+            BN_FALLTHROUGH;
             case 2: *window = PyTuple_GET_ITEM(args, 1);
+            BN_FALLTHROUGH;
             case 1: *a = PyTuple_GET_ITEM(args, 0);
+            BN_FALLTHROUGH;
             case 0: break;
             default:
                 TYPE_ERR("wrong number of arguments");
@@ -821,6 +825,7 @@ parse_args(PyObject *args,
                     return 0;
                 }
                 nkwds_found += 1;
+            BN_FALLTHROUGH;
             case 1:
                 *window = PyDict_GetItem(kwds, pystr_window);
                 if (*window == NULL) {
@@ -828,18 +833,21 @@ parse_args(PyObject *args,
                     return 0;
                 }
                 nkwds_found++;
+            BN_FALLTHROUGH;
             case 2:
                 tmp = PyDict_GetItem(kwds, pystr_min_count);
                 if (tmp != NULL) {
                     *min_count = tmp;
                     nkwds_found++;
                 }
+            BN_FALLTHROUGH;
             case 3:
                 tmp = PyDict_GetItem(kwds, pystr_axis);
                 if (tmp != NULL) {
                     *axis = tmp;
                     nkwds_found++;
                 }
+            BN_FALLTHROUGH;
             case 4:
                 if (has_ddof) {
                     tmp = PyDict_GetItem(kwds, pystr_ddof);
@@ -871,10 +879,13 @@ parse_args(PyObject *args,
                     TYPE_ERR("wrong number of arguments");
                     return 0;
                 }
+            BN_FALLTHROUGH;
             case 4:
                 *axis = PyTuple_GET_ITEM(args, 3);
+            BN_FALLTHROUGH;
             case 3:
                 *min_count = PyTuple_GET_ITEM(args, 2);
+            BN_FALLTHROUGH;
             case 2:
                 *window = PyTuple_GET_ITEM(args, 1);
                 *a = PyTuple_GET_ITEM(args, 0);

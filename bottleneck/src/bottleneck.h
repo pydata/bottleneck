@@ -51,6 +51,8 @@
     #define BN_OPT_3
 #endif
 
+#include "bn_fallthrough.h"
+
 /*
  * NAN and INFINITY like macros (same behavior as glibc for NAN, same as C99
  * for INFINITY). Copied from NumPy.

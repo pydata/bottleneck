@@ -5,6 +5,7 @@
 #include <math.h>
 #include <assert.h>
 #include <bn_config.h>
+#include "../bn_fallthrough.h"
 
 typedef size_t idx_t;
 typedef double ai_t;

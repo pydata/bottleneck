@@ -107,6 +107,7 @@ def prepare_modules():
     base_includes = [
         "bottleneck/src/bottleneck.h",
         "bottleneck/src/bn_config.h",
+        "bottleneck/src/bn_fallthrough.h",
         "bottleneck/src/iterators.h",
     ]
     ext = [
