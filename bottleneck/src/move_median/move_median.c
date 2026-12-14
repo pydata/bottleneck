@@ -593,12 +593,19 @@ mm_get_smallest_child(mm_node **heap, idx_t window, idx_t idx, mm_node **child) 
 
     switch (i1 - i0) {
         case  8: if (heap[i0 + 7]->ai < heap[idx]->ai) { idx = i0 + 7; }
+        BN_FALLTHROUGH;
         case  7: if (heap[i0 + 6]->ai < heap[idx]->ai) { idx = i0 + 6; }
+        BN_FALLTHROUGH;
         case  6: if (heap[i0 + 5]->ai < heap[idx]->ai) { idx = i0 + 5; }
+        BN_FALLTHROUGH;
         case  5: if (heap[i0 + 4]->ai < heap[idx]->ai) { idx = i0 + 4; }
+        BN_FALLTHROUGH;
         case  4: if (heap[i0 + 3]->ai < heap[idx]->ai) { idx = i0 + 3; }
+        BN_FALLTHROUGH;
         case  3: if (heap[i0 + 2]->ai < heap[idx]->ai) { idx = i0 + 2; }
+        BN_FALLTHROUGH;
         case  2: if (heap[i0 + 1]->ai < heap[idx]->ai) { idx = i0 + 1; }
+        BN_FALLTHROUGH;
         case  1: if (heap[i0    ]->ai < heap[idx]->ai) { idx = i0;     }
     }
 
@@ -617,12 +624,19 @@ mm_get_largest_child(mm_node **heap, idx_t window, idx_t idx, mm_node **child) {
 
     switch (i1 - i0) {
         case  8: if (heap[i0 + 7]->ai > heap[idx]->ai) { idx = i0 + 7; }
+        BN_FALLTHROUGH;
         case  7: if (heap[i0 + 6]->ai > heap[idx]->ai) { idx = i0 + 6; }
+        BN_FALLTHROUGH;
         case  6: if (heap[i0 + 5]->ai > heap[idx]->ai) { idx = i0 + 5; }
+        BN_FALLTHROUGH;
         case  5: if (heap[i0 + 4]->ai > heap[idx]->ai) { idx = i0 + 4; }
+        BN_FALLTHROUGH;
         case  4: if (heap[i0 + 3]->ai > heap[idx]->ai) { idx = i0 + 3; }
+        BN_FALLTHROUGH;
         case  3: if (heap[i0 + 2]->ai > heap[idx]->ai) { idx = i0 + 2; }
+        BN_FALLTHROUGH;
         case  2: if (heap[i0 + 1]->ai > heap[idx]->ai) { idx = i0 + 1; }
+        BN_FALLTHROUGH;
         case  1: if (heap[i0    ]->ai > heap[idx]->ai) { idx = i0;     }
     }
 
