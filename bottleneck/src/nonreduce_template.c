@@ -236,7 +236,10 @@ nonreducer(char *name,
     } else {
         old = PyFloat_AsDouble(old_obj);
         if (error_converting(old)) {
-            TYPE_ERR("`old` must be a number");
+            if (PyErr_ExceptionMatches(PyExc_TypeError)) {
+                PyErr_Clear();
+                TYPE_ERR("`old` must be a number");
+            }
             goto error;
         }
     }
@@ -248,7 +251,10 @@ nonreducer(char *name,
     } else {
         new = PyFloat_AsDouble(new_obj);
         if (error_converting(new)) {
-            TYPE_ERR("`new` must be a number");
+            if (PyErr_ExceptionMatches(PyExc_TypeError)) {
+                PyErr_Clear();
+                TYPE_ERR("`new` must be a number");
+            }
             goto error;
         }
     }
