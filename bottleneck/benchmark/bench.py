@@ -177,7 +177,7 @@ def benchsuite(shapes, dtype, nans, axes, order, functions):
         elif func == "push":
             run["statements"] = ["bn_func(a, 5, axis)", "slow_func(a, 5, axis)"]
         else:
-            raise ValueError("Unknow function name")
+            raise ValueError("Unknown function name")
         setup = f"""
             from numpy import nan
             from bottleneck import {func} as bn_func
