@@ -21,6 +21,7 @@ nonreducer(char *name,
 /* replace --------------------------------------------------------------- */
 
 /* dtype = [['float64'], ['float32']] */
+BN_FALLTHROUGH;
 static BN_OPT_3 PyObject *
 replace_DTYPE0(PyArrayObject *a, double old, double new) {
     iter it;
@@ -54,6 +55,7 @@ replace_DTYPE0(PyArrayObject *a, double old, double new) {
 
 
 /* dtype = [['int64'], ['int32']] */
+BN_FALLTHROUGH;
 static BN_OPT_3 PyObject *
 replace_DTYPE0(PyArrayObject *a, double old, double new) {
     iter it;
@@ -128,7 +130,9 @@ parse_args(PyObject *args,
         int nkwds_found = 0;
         switch (nargs) {
             case 2: *old = PyTuple_GET_ITEM(args, 1);
+            BN_FALLTHROUGH;
             case 1: *a = PyTuple_GET_ITEM(args, 0);
+            BN_FALLTHROUGH;
             case 0: break;
             default:
                 TYPE_ERR("wrong number of arguments 1");
@@ -142,6 +146,7 @@ parse_args(PyObject *args,
                     return 0;
                 }
                 nkwds_found += 1;
+            BN_FALLTHROUGH;
             case 1:
                 *old = PyDict_GetItem(kwds, pystr_old);
                 if (*old == NULL) {
@@ -149,6 +154,7 @@ parse_args(PyObject *args,
                     return 0;
                 }
                 nkwds_found += 1;
+            BN_FALLTHROUGH;
             case 2:
                 *new = PyDict_GetItem(kwds, pystr_new);
                 if (*new == NULL) {

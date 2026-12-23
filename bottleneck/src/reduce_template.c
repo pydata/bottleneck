@@ -966,11 +966,13 @@ REDUCE_ONE(anynan, DTYPE0) {
 /* dtype end */
 
 /* dtype = [['int64'], ['int32']] */
+BN_FALLTHROUGH;
 BN_OPT_3
 REDUCE_ALL(anynan, DTYPE0) {
     Py_RETURN_FALSE;
 }
 
+BN_FALLTHROUGH;
 BN_OPT_3
 REDUCE_ONE(anynan, DTYPE0) {
     INIT_ONE(BOOL, uint8)
@@ -1035,12 +1037,14 @@ REDUCE_ONE(allnan, DTYPE0) {
 /* dtype end */
 
 /* dtype = [['int64'], ['int32']] */
+BN_FALLTHROUGH;
 BN_OPT_3
 REDUCE_ALL(allnan, DTYPE0) {
     if (PyArray_SIZE(a) == 0) Py_RETURN_TRUE;
     Py_RETURN_FALSE;
 }
 
+BN_FALLTHROUGH;
 BN_OPT_3
 REDUCE_ONE(allnan, DTYPE0) {
     INIT_ONE(BOOL, uint8)
@@ -1094,7 +1098,9 @@ parse_args(PyObject *args,
                     TYPE_ERR("wrong number of arguments");
                     return 0;
                 }
+            BN_FALLTHROUGH;
             case 1: *a = PyTuple_GET_ITEM(args, 0);
+            BN_FALLTHROUGH;
             case 0: break;
             default:
                 TYPE_ERR("wrong number of arguments");
@@ -1108,12 +1114,14 @@ parse_args(PyObject *args,
                     return 0;
                 }
                 nkwds_found += 1;
+            BN_FALLTHROUGH;
             case 1:
                 tmp = PyDict_GetItem(kwds, pystr_axis);
                 if (tmp != NULL) {
                     *axis = tmp;
                     nkwds_found++;
                 }
+            BN_FALLTHROUGH;
             case 2:
                 if (has_ddof) {
                     tmp = PyDict_GetItem(kwds, pystr_ddof);
@@ -1145,8 +1153,10 @@ parse_args(PyObject *args,
                     TYPE_ERR("wrong number of arguments");
                     return 0;
                 }
+            BN_FALLTHROUGH;
             case 2:
                 *axis = PyTuple_GET_ITEM(args, 1);
+            BN_FALLTHROUGH;
             case 1:
                 *a = PyTuple_GET_ITEM(args, 0);
                 break;
