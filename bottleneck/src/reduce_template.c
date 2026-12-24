@@ -163,7 +163,8 @@ REDUCE_MAIN(nansum, 0)
 /* dtype = [['float64'], ['float32']] */
 REDUCE_ALL(nanmean, DTYPE0) {
     Py_ssize_t count = 0;
-    npy_DTYPE0 ai, asum = 0;
+    npy_DTYPE0 ai;
+    npy_float64 asum = 0;
     INIT_ALL
     BN_BEGIN_ALLOW_THREADS
     WHILE {
@@ -178,7 +179,7 @@ REDUCE_ALL(nanmean, DTYPE0) {
     }
     BN_END_ALLOW_THREADS
     if (count > 0) {
-        return PyFloat_FromDouble(asum / count);
+        return PyFloat_FromDouble((npy_DTYPE0)(asum / count));
     } else {
         return PyFloat_FromDouble(BN_NAN);
     }
@@ -186,7 +187,8 @@ REDUCE_ALL(nanmean, DTYPE0) {
 
 REDUCE_ONE(nanmean, DTYPE0) {
     Py_ssize_t count;
-    npy_DTYPE0 ai, asum;
+    npy_DTYPE0 ai;
+    npy_float64 asum;
     INIT_ONE(DTYPE0, DTYPE0)
     BN_BEGIN_ALLOW_THREADS
     if (LENGTH == 0) {
@@ -1356,6 +1358,8 @@ nanmean(a, axis=None)
 Mean of array elements along given axis ignoring NaNs.
 
 `float64` intermediate and return values are used for integer inputs.
+Native-byte-order `float32` inputs are accumulated in `float64` and
+rounded to `float32` after division.
 
 Parameters
 ----------
