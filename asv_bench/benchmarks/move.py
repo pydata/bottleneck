@@ -1,3 +1,5 @@
+import numpy as np
+
 import bottleneck as bn
 
 from .reduce import get_cached_rand_array
@@ -42,6 +44,17 @@ class Time1DMove:
         bn.move_median(self.arr, window)
 
     def time_move_rank(self, dtype, shape, window):
+        bn.move_rank(self.arr, window)
+
+
+class TimeMoveRank:
+    params = [["int32", "int64", "float32", "float64"], [1, 2, 3, 4, 1024, 4096]]
+    param_names = ["dtype", "window"]
+
+    def setup(self, dtype, window):
+        self.arr = np.random.default_rng(1234).permutation(20_000).astype(dtype)
+
+    def time_move_rank(self, dtype, window):
         bn.move_rank(self.arr, window)
 
 

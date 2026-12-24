@@ -239,3 +239,30 @@ def test_move_mean_window_1():
         "unchanged, but got differences. This is issue #437."
     )
     assert_equal(b, a, err_msg)
+
+
+def test_move_rank_float32_rounding():
+    """Round the normalized rank once, after counting the window."""
+    a = np.array([0, 1, 3, 2], dtype=np.float32)
+    assert bn.move_rank(a, 4)[-1] == np.float32(1 / 3)
+
+
+def test_move_rank_large_float32_window():
+    """All values tie, even when the valid count exceeds float32 precision."""
+    window = 2**24 + 2
+    a = np.broadcast_to(np.float32(1), (window,))
+    result = bn.move_rank(a, window)
+    assert np.isnan(result[-2])
+    assert result[-1] == 0
+
+
+def test_move_rank_large_int64_values():
+    """Compare integer values without rounding them to the same float."""
+    a = np.array([2**60, 2**60 + 2, 2**60 + 1, 2**60 + 1], dtype=np.int64)
+    assert_equal(bn.move_rank(a, 3, min_count=1), [0.0, 1.0, 0.0, -0.5])
+
+
+def test_move_rank_reversed_with_nan():
+    """Skip missing observations when scanning a reversed view."""
+    a = np.array([2.0, np.nan, 2.0, 1.0])[::-1]
+    assert_equal(bn.move_rank(a, 3, min_count=2), [np.nan, 1.0, np.nan, 0.0])

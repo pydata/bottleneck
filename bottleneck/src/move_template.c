@@ -1,5 +1,6 @@
 // Copyright 2010-2019 Keith Goodman
 // Copyright 2019 Bottleneck Developers
+#include <math.h>
 #include <stdlib.h>
 #include "bottleneck.h"
 #include "iterators.h"
@@ -638,55 +639,60 @@ MOVE_MAIN(move_median, 0)
 
 /* move_rank-------------------------------------------------------------- */
 
-#define MOVE_RANK(dtype0, dtype1, limit) \
-    Py_ssize_t j; \
-    npy_##dtype0 ai, aj; \
-    npy_##dtype1 g, e, n, r; \
-    ai = AI(dtype0); \
-    if (ai == ai) { \
-        g = 0; \
-        e = 1; \
-        n = 1; \
-        r = 0; \
-        for (j = limit; j < INDEX; j++) { \
-            aj = AX(dtype0, j); \
-            if (aj == aj) { \
-                n++; \
-                if (ai > aj) { \
-                    g += 2; \
-                } else if (ai == aj) { \
-                    e++; \
-                } \
-            } \
-        } \
-        if (n < min_count) { \
-            r = BN_NAN; \
-        } else if (n == 1) { \
-            r = 0.0; \
-        } else { \
-            r = 0.5 * (g + e - 1.0); \
-            r = r / (n - 1.0); \
-            r = 2.0 * (r - 0.5); \
-        } \
-    } else { \
-        r = BN_NAN; \
-    } \
+/* The normalized rank is (number below - number above) / (n - 1). */
+/* dtype = [['float64', 'float64'], ['float32', 'float32'],
+            ['int64', 'float64'], ['int32', 'float64']] */
+static inline int
+rank_compare_DTYPE0(npy_DTYPE0 current, npy_DTYPE0 value, int *count)
+{
+    int valid = !isnan((double)value);
+    *count += valid;
+    /* Compare missing values as ties without counting them. */
+    value = valid ? value : current;
+    return (current > value) - (current < value);
+}
 
-/* dtype = [['float64', 'float64'], ['float32', 'float32']] */
 MOVE(move_rank, DTYPE0) {
     INIT(NPY_DTYPE1)
     BN_BEGIN_ALLOW_THREADS
     WHILE {
-        WHILE0 {
-            YI(DTYPE1) = BN_NAN;
+        Py_ssize_t i;
+        if (window == 1) {
+            for (i = 0; i < LENGTH; i++) {
+                npy_DTYPE0 ai = AX(DTYPE0, i);
+                YX(DTYPE1, i) = isnan((double)ai) ? BN_NAN : 0.0;
+            }
+            NEXT2
+            continue;
         }
-        WHILE1 {
-            MOVE_RANK(DTYPE0, DTYPE1, 0)
-            YI(DTYPE1) = r;
+        for (i = 0; i < min_count - 1; i++) {
+            YX(DTYPE1, i) = BN_NAN;
         }
-        WHILE2 {
-            MOVE_RANK(DTYPE0, DTYPE1, INDEX - window + 1)
-            YI(DTYPE1) = r;
+        for (; i < LENGTH; i++) {
+            Py_ssize_t j, previous = i < window ? i : window - 1;
+            Py_ssize_t start = i - previous;
+            npy_DTYPE0 ai = AX(DTYPE0, i);
+            int rank = 0, n = 1;
+            if (isnan((double)ai)) {
+                YX(DTYPE1, i) = BN_NAN;
+                continue;
+            }
+            /* Keep the contiguous loop simple for auto-vectorization. */
+            if (it.astride == (Py_ssize_t)sizeof(npy_DTYPE0)) {
+                const npy_DTYPE0 *values = PA(DTYPE0) + start;
+                for (j = 0; j < previous; j++) {
+                    rank += rank_compare_DTYPE0(ai, values[j], &n);
+                }
+            } else {
+                for (j = 0; j < previous; j++) {
+                    rank += rank_compare_DTYPE0(ai, AX(DTYPE0, start + j), &n);
+                }
+            }
+            if (PyTypeNum_ISFLOAT(NPY_DTYPE0) && n < min_count) {
+                YX(DTYPE1, i) = BN_NAN;
+            } else {
+                YX(DTYPE1, i) = n == 1 ? 0.0 : (double)rank / (n - 1);
+            }
         }
         NEXT2
     }
@@ -694,70 +700,6 @@ MOVE(move_rank, DTYPE0) {
     return y;
 }
 /* dtype end */
-
-/* dtype = [['int64', 'float64'], ['int32', 'float64']] */
-MOVE(move_rank, DTYPE0) {
-    Py_ssize_t j;
-    npy_DTYPE0 ai, aj;
-    npy_DTYPE1 g, e, r, window_inv = 0.5 * 1.0 / (window - 1);
-    INIT(NPY_DTYPE1)
-    BN_BEGIN_ALLOW_THREADS
-    WHILE {
-        WHILE0 {
-            YI(DTYPE1) = BN_NAN;
-        }
-        WHILE1 {
-            ai = AI(DTYPE0);
-            g = 0;
-            e = 1;
-            r = 0;
-            for (j = 0; j < INDEX; j++) {
-                aj = AX(DTYPE0, j);
-                if (ai > aj) {
-                    g += 2;
-                } else if (ai == aj) {
-                    e++;
-                }
-            }
-            if (INDEX < min_count - 1) {
-                r = BN_NAN;
-            } else if (INDEX == 0) {
-                r = 0.0;
-            } else {
-                r = 0.5 * (g + e - 1.0);
-                r = r / INDEX;
-                r = 2.0 * (r - 0.5);
-            }
-            YI(DTYPE1) = r;
-        }
-        WHILE2 {
-            ai = AI(DTYPE0);
-            g = 0;
-            e = 1;
-            r = 0;
-            for (j = INDEX - window + 1; j < INDEX; j++) {
-                aj = AX(DTYPE0, j);
-		if (ai > aj) {
-                    g += 2;
-                } else if (ai == aj) {
-                    e++;
-                }
-            }
-            if (window == 1) {
-                r = 0.0;
-            } else {
-                r = window_inv * (g + e - 1.0);
-                r = 2.0 * (r - 0.5);
-            }
-            YI(DTYPE1) = r;
-        }
-        NEXT2
-    }
-    BN_END_ALLOW_THREADS
-    return y;
-}
-/* dtype end */
-
 
 MOVE_MAIN(move_rank, 0)
 
