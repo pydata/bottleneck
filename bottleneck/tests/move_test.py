@@ -214,6 +214,22 @@ def test_move_std_sqrt():
     assert np.isfinite(b[:, :, 2:]).all(), err_msg % 3
 
 
+@pytest.mark.parametrize("dtype", [np.float32, np.float64, np.int32, np.int64])
+def test_move_sum_window_1(dtype):
+    if np.issubdtype(dtype, np.integer):
+        large = np.iinfo(dtype).max
+        values = np.array([large, -large, 1, 2, 0], dtype=dtype)
+    else:
+        values = np.array([0.1, -0.3, 0.2, np.nan, np.inf, -0.0], dtype=dtype)
+
+    result = bn.move_sum(values, window=1)
+    expected = bn.slow.move_sum(values, window=1)
+
+    assert_equal(result.dtype, expected.dtype)
+    assert_equal(result, expected)
+    assert not np.signbit(result[-1])
+
+
 # ----------------------------------------------------------------------------
 # Regression test for issue #437
 
