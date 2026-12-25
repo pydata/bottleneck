@@ -56,6 +56,11 @@ def move_argmin(a, window, min_count=None, axis=-1):
         flip = [slice(None)] * a.ndim
         flip[axis] = slice(None, None, -1)
         a = a[tuple(flip)]  # if tie, pick index of rightmost tie
+        if np.issubdtype(a.dtype, np.inexact):
+            # nanargmin can select a NaN in a window containing only NaNs
+            # and +inf. Only actual extrema may participate in the tie.
+            value = np.nanmin(a, axis=axis, keepdims=True)
+            return np.argmax(a == value, axis=axis)
         try:
             idx = np.nanargmin(a, axis=axis)
         except ValueError:
@@ -82,6 +87,11 @@ def move_argmax(a, window, min_count=None, axis=-1):
         flip = [slice(None)] * a.ndim
         flip[axis] = slice(None, None, -1)
         a = a[tuple(flip)]  # if tie, pick index of rightmost tie
+        if np.issubdtype(a.dtype, np.inexact):
+            # nanargmax can select a NaN in a window containing only NaNs
+            # and -inf. Only actual extrema may participate in the tie.
+            value = np.nanmax(a, axis=axis, keepdims=True)
+            return np.argmax(a == value, axis=axis)
         try:
             idx = np.nanargmax(a, axis=axis)
         except ValueError:

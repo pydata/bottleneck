@@ -403,16 +403,18 @@ MOVE_MAIN(NAME, 1)
              'FLIP':        ['>=',          '<='],
              'BIG_FLOAT':   ['BN_INFINITY', '-BN_INFINITY']} */
 
-#define MACRO_FLOAT(dtype, yi, code) \
+/* Only index results need to distinguish NaNs from real infinities. */
+#define MACRO_FLOAT(dtype, yi, keep_nan, code) \
     ai = AI(dtype); \
-    if (ai == ai) count++; else ai = BIG_FLOAT; \
+    if (ai == ai) count++; else if (!(keep_nan)) ai = BIG_FLOAT; \
     code; \
-    if (ai COMPARE extreme_pair->value) { \
+    if (ai COMPARE extreme_pair->value || \
+        ((keep_nan) && extreme_pair->value != extreme_pair->value)) { \
         extreme_pair->value = ai; \
         extreme_pair->death = INDEX + window; \
         last = extreme_pair; \
     } else { \
-        while (last->value FLIP ai) { \
+        while (last->value FLIP ai || ((keep_nan) && last->value != last->value)) { \
             if (last == ring) last = end; \
             last--; \
         } \
@@ -458,6 +460,7 @@ MOVE_MAIN(NAME, 1)
                  'BN_INFINITY', '-BN_INFINITY'],
    'BIG_INT': ['NPY_MAX_DTYPE0', 'NPY_MIN_DTYPE0',
                'NPY_MAX_DTYPE0', 'NPY_MIN_DTYPE0'],
+   'KEEP_NAN': ['0', '0', '1', '1'],
    'VALUE': ['extreme_pair->value',           'extreme_pair->value',
              'INDEX-extreme_pair->death+window', 'INDEX-extreme_pair->death+window']
    } */
@@ -477,21 +480,24 @@ MOVE(NAME, DTYPE0) {
         last = ring;
         extreme_pair = ring;
         ai = A0(DTYPE0);
-        extreme_pair->value = ai == ai ? ai : BIG_FLOAT;
+        extreme_pair->value = (ai == ai || KEEP_NAN) ? ai : BIG_FLOAT;
         extreme_pair->death = window;
         WHILE0 {
             MACRO_FLOAT(DTYPE0,
                         BN_NAN,
+                        KEEP_NAN,
                         )
         }
         WHILE1 {
             MACRO_FLOAT(DTYPE0,
                         count >= min_count ? VALUE : BN_NAN,
+                        KEEP_NAN,
                         )
         }
         WHILE2 {
             MACRO_FLOAT(DTYPE0,
                         count >= min_count ? VALUE : BN_NAN,
+                        KEEP_NAN,
                         aold = AOLD(DTYPE0);
                         if (aold == aold) count--;
                         if (extreme_pair->death == INDEX) {

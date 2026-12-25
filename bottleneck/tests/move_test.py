@@ -52,6 +52,27 @@ def test_move(func):
                     assert_equal(da, dd, err_msg % (da, dd))
 
 
+@pytest.mark.parametrize("dtype", [np.float16, np.float32, np.float64])
+@pytest.mark.parametrize(
+    "name, worst",
+    [("move_argmin", np.inf), ("move_argmax", -np.inf)],
+)
+@pytest.mark.parametrize("module", [bn, bn.slow], ids=["public", "slow"])
+def test_move_argextrema_ignore_nans_with_infinities(dtype, name, worst, module):
+    a = np.array(
+        [worst, np.nan, worst, np.nan, np.nan, worst, 1, np.nan, worst, worst],
+        dtype=dtype,
+    )
+    desired = np.array([0, 1, 0, 1, np.nan, 0, 0, 1, 0, 0])
+    func = getattr(module, name)
+    assert_equal(func(a, window=2, min_count=1), desired)
+
+    # An all-NaN slice alongside valid infinities must not affect their indices.
+    a = np.stack((a, np.full_like(a, np.nan)), axis=1)
+    desired = np.stack((desired, np.full_like(desired, np.nan)), axis=1)
+    assert_equal(func(a, window=2, min_count=1, axis=0), desired)
+
+
 # ---------------------------------------------------------------------------
 # Test argument parsing
 
