@@ -55,9 +55,27 @@ replace_DTYPE0(PyArrayObject *a, double old, double new) {
 
 /* dtype = [['int64'], ['int32']] */
 static BN_OPT_3 PyObject *
-replace_DTYPE0(PyArrayObject *a, double old, double new) {
+replace_DTYPE0_values(PyArrayObject *a, npy_DTYPE0 oldint, npy_DTYPE0 newint) {
     iter it;
     init_iter_all(&it, a, 0, 1);
+    BN_BEGIN_ALLOW_THREADS
+    const npy_intp stride = it.stride;
+    WHILE {
+        npy_DTYPE0* array = (npy_DTYPE0 *)it.pa;
+        npy_intp i;
+        // clang has a large perf regression when using the FOR macro here
+        for (i=0; i < it.length; i++) {
+            array[i * stride] = array[i * stride] == oldint ? newint : array[i * stride];
+        }
+        NEXT
+    }
+    BN_END_ALLOW_THREADS
+    Py_INCREF((PyObject*)a);
+    return (PyObject *)a;
+}
+
+static PyObject *
+replace_DTYPE0(PyArrayObject *a, double old, double new) {
     if (old == old) {
         const npy_DTYPE0 oldint = (npy_DTYPE0)old;
         const npy_DTYPE0 newint = (npy_DTYPE0)new;
@@ -69,23 +87,36 @@ replace_DTYPE0(PyArrayObject *a, double old, double new) {
             VALUE_ERR("Cannot safely cast `new` to int");
             return NULL;
         }
-        BN_BEGIN_ALLOW_THREADS
-        const npy_intp stride = it.stride;
-        WHILE {
-            npy_DTYPE0* array = (npy_DTYPE0 *)it.pa;
-            npy_intp i;
-            // clang has a large perf regression when using the FOR macro here
-            for (i=0; i < it.length; i++) {
-                array[i * stride] = array[i * stride] == oldint ? newint : array[i * stride];
-            }
-            NEXT
-        }
-        BN_END_ALLOW_THREADS
+        return replace_DTYPE0_values(a, oldint, newint);
     }
     Py_INCREF((PyObject*)a);
     return (PyObject *)a;
 }
 /* dtype end */
+
+static int
+replace_exact_int64(PyObject *obj, double approximation, npy_int64 *value, const char *arg) {
+    if (PyIndex_Check(obj)) {
+        PyObject *index = PyNumber_Index(obj);
+        if (index == NULL) return 0;
+        int overflow;
+        long long exact = PyLong_AsLongLongAndOverflow(index, &overflow);
+        Py_DECREF(index);
+        if (PyErr_Occurred()) return 0;
+        if (!overflow) {
+            *value = (npy_int64)exact;
+            return 1;
+        }
+    } else if (approximation >= -9223372036854775808.0 &&
+               approximation < 9223372036854775808.0) {
+        *value = (npy_int64)approximation;
+        if ((double)*value == approximation) return 1;
+    }
+
+    PyErr_Format(PyExc_ValueError, "Cannot safely cast `%s` to int", arg);
+    return 0;
+}
+
 
 static PyObject *
 replace(PyObject *self, PyObject *args, PyObject *kwds) {
@@ -255,7 +286,18 @@ nonreducer(char *name,
 
     dtype = PyArray_TYPE(a);
 
-    if      (dtype == NPY_float64) y = nr_float64(a, old, new);
+    /* At the 2**53 precision boundary, a double no longer uniquely
+     * represents the integer argument. Preserve the original scalar. */
+    const double exact_limit = 9007199254740992.0;
+    if (dtype == NPY_int64 && old == old &&
+        (((old >= exact_limit || old <= -exact_limit) && PyIndex_Check(old_obj)) ||
+         ((new >= exact_limit || new <= -exact_limit) && PyIndex_Check(new_obj)))) {
+        npy_int64 old64, new64;
+        if (!replace_exact_int64(old_obj, old, &old64, "old") ||
+            !replace_exact_int64(new_obj, new, &new64, "new")) goto error;
+        y = replace_int64_values(a, old64, new64);
+    }
+    else if (dtype == NPY_float64) y = nr_float64(a, old, new);
     else if (dtype == NPY_float32) y = nr_float32(a, old, new);
     else if (dtype == NPY_int64)   y = nr_int64(a, old, new);
     else if (dtype == NPY_int32)   y = nr_int32(a, old, new);
