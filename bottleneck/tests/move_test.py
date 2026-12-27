@@ -239,3 +239,13 @@ def test_move_mean_window_1():
         "unchanged, but got differences. This is issue #437."
     )
     assert_equal(b, a, err_msg)
+
+
+@pytest.mark.parametrize("func", [bn.move_argmin, bn.move_argmax])
+@pytest.mark.parametrize("window", [2, 3])
+def test_move_argmin_argmax_large_int64(func, window):
+    """Test move_argmin/move_argmax on int64 values a double cannot tell apart"""
+    big = 2**54
+    a = big + np.array([3, 4, 1, 0, 5, 3, 4], dtype=np.int64)
+    desired = getattr(bn.slow, func.__name__)(a, window)
+    assert_equal(func(a, window), desired)

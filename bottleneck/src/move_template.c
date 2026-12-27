@@ -509,12 +509,17 @@ MOVE(NAME, DTYPE0) {
 
 /* dtype = [['int64', 'float64'], ['int32', 'float64']] */
 MOVE(NAME, DTYPE0) {
+    /* keep values in the input dtype: int64 does not fit in a double */
+    typedef struct {
+        npy_DTYPE0 value;
+        int death;
+    } int_pairs;
     npy_DTYPE0 ai;
     npy_DTYPE1 yi_tmp;
-    pairs *extreme_pair;
-    pairs *end;
-    pairs *last;
-    pairs *ring = (pairs *)malloc(window * sizeof(pairs));
+    int_pairs *extreme_pair;
+    int_pairs *end;
+    int_pairs *last;
+    int_pairs *ring = (int_pairs *)malloc(window * sizeof(int_pairs));
     INIT(NPY_DTYPE1)
     BN_BEGIN_ALLOW_THREADS
     WHILE {
