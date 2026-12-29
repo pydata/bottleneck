@@ -239,3 +239,30 @@ def test_move_mean_window_1():
         "unchanged, but got differences. This is issue #437."
     )
     assert_equal(b, a, err_msg)
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_move_mean_after_large_values_leave(dtype):
+    a = np.array([1e19, 1e19, 3.0, 4.0, 5.0], dtype=dtype)
+    assert_equal(bn.move_mean(a, 3, min_count=1)[-1], 4.0)
+    assert_equal(bn.move_mean(a, 2)[-1], 4.5)
+
+    # Partial blocks, varying non-NaN counts, and a non-contiguous axis.
+    a = np.array([[1e19, np.nan, 4, np.nan, 6, 8],
+                  [1, np.nan, 3, 4, np.nan, 6]], dtype=dtype).T
+    for w in (2, 3, 4):
+        for m in (1, w):
+            expected = bn.slow.move_mean(a, w, min_count=m, axis=0)
+            assert_array_almost_equal(
+                bn.move_mean(a, w, min_count=m, axis=0), expected, decimal=5
+            )
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_move_mean_infinities_leave_window(dtype):
+    a = np.array([np.inf, -np.inf, np.nan, 2, 4, 8], dtype=dtype)
+    with np.errstate(invalid="ignore"):
+        result = bn.move_mean(a, 3, min_count=2)
+    assert_array_almost_equal(
+        result, np.array([np.nan, np.nan, np.nan, -np.inf, 3, 14 / 3], dtype=dtype)
+    )

@@ -158,7 +158,7 @@ MOVE_MAIN(move_sum, 0)
 /* dtype = [['float64'], ['float32']] */
 MOVE(move_mean, DTYPE0) {
     Py_ssize_t count;
-    npy_DTYPE0 asum, ai, aold, count_inv;
+    npy_DTYPE0 asum, ai, aold;
     INIT(NPY_DTYPE0)
     BN_BEGIN_ALLOW_THREADS
     WHILE {
@@ -179,33 +179,80 @@ MOVE(move_mean, DTYPE0) {
             }
             YI(DTYPE0) = count >= min_count ? asum / count : BN_NAN;
         }
-        count_inv = 1.0 / count;
         /* Special case for window=1: just copy the input value to avoid
            floating-point errors from unnecessary arithmetic */
         if (window == 1) {
             WHILE2 {
                 YI(DTYPE0) = AI(DTYPE0);
             }
-        } else {
+        } else if (window == 2) {
             WHILE2 {
                 ai = AI(DTYPE0);
-                aold = AOLD(DTYPE0);
-                if (ai == ai) {
-                    if (aold == aold) {
-                        asum += ai - aold;
-                    } else {
+                aold = AX(DTYPE0, it.i - 1);
+                if (ai == ai && aold == aold) {
+                    YI(DTYPE0) = (ai + aold) * 0.5;
+                } else if (min_count == 1) {
+                    YI(DTYPE0) = ai == ai ? ai : aold;
+                } else {
+                    YI(DTYPE0) = BN_NAN;
+                }
+            }
+        } else {
+            WHILE2 {
+                npy_intp start = it.i;
+                npy_intp length = it.length - start;
+                npy_intp j;
+                Py_ssize_t reverse_count;
+                int all_valid = count == window;
+                if (length > window) length = window;
+
+                /* As for block sums, use only observations still in the
+                   window. Store prefixes in the output, then merge suffixes
+                   and divide by the count of non-NaN observations. */
+                asum = 0;
+                for (j = 0; j < length; j++) {
+                    ai = AI(DTYPE0);
+                    aold = AOLD(DTYPE0);
+                    if (ai == ai) {
                         asum += ai;
                         count++;
-                        count_inv = 1.0 / count;
+                    } else {
+                        all_valid = 0;
                     }
-                } else {
-                    if (aold == aold) {
-                        asum -= aold;
-                        count--;
-                        count_inv = 1.0 / count;
+                    if (aold == aold) count--;
+                    YI(DTYPE0) = asum;
+                }
+
+                asum = 0;
+                if (all_valid) {
+                    npy_DTYPE0 window_inv = 1.0 / window;
+                    for (j = window; j > 0; j--) {
+                        if (j < window) {
+                            asum += AX(DTYPE0, start - window + j);
+                        }
+                        if (j <= length) {
+                            npy_intp idx = start + j - 1;
+                            YX(DTYPE0, idx) = (YX(DTYPE0, idx) + asum) * window_inv;
+                        }
+                    }
+                    continue;
+                }
+                reverse_count = count;
+                for (j = window; j > 0; j--) {
+                    if (j < window) {
+                        ai = AX(DTYPE0, start - window + j);
+                        if (ai == ai) asum += ai;
+                    }
+                    if (j <= length) {
+                        npy_intp idx = start + j - 1;
+                        YX(DTYPE0, idx) = reverse_count >= min_count
+                            ? (YX(DTYPE0, idx) + asum) / reverse_count : BN_NAN;
+                        ai = AX(DTYPE0, idx);
+                        aold = AX(DTYPE0, idx - window);
+                        if (ai == ai) reverse_count--;
+                        if (aold == aold) reverse_count++;
                     }
                 }
-                YI(DTYPE0) = count >= min_count ? asum * count_inv : BN_NAN;
             }
         }
         NEXT2
@@ -1092,10 +1139,7 @@ move_mean(a, window, min_count=None, axis=-1)
 
 Moving window mean along the specified axis, optionally ignoring NaNs.
 
-This function cannot handle input arrays that contain Inf. When the
-window contains Inf, the output will correctly be Inf. However, when Inf
-moves out of the window, the remaining output values in the slice will
-incorrectly be NaN.
+A window containing both positive and negative infinity has a NaN mean.
 
 Parameters
 ----------
