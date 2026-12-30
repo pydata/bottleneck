@@ -248,8 +248,9 @@ def test_move_mean_after_large_values_leave(dtype):
     assert_equal(bn.move_mean(a, 2)[-1], 4.5)
 
     # Partial blocks, varying non-NaN counts, and a non-contiguous axis.
-    a = np.array([[1e19, np.nan, 4, np.nan, 6, 8],
-                  [1, np.nan, 3, 4, np.nan, 6]], dtype=dtype).T
+    a = np.array(
+        [[1e19, np.nan, 4, np.nan, 6, 8], [1, np.nan, 3, 4, np.nan, 6]], dtype=dtype
+    ).T
     for w in (2, 3, 4):
         for m in (1, w):
             expected = bn.slow.move_mean(a, w, min_count=m, axis=0)
