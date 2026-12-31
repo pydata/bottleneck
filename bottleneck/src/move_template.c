@@ -225,14 +225,13 @@ MOVE(move_mean, DTYPE0) {
 
                 asum = 0;
                 if (all_valid) {
-                    npy_DTYPE0 window_inv = 1.0 / window;
                     for (j = window; j > 0; j--) {
                         if (j < window) {
                             asum += AX(DTYPE0, start - window + j);
                         }
                         if (j <= length) {
                             npy_intp idx = start + j - 1;
-                            YX(DTYPE0, idx) = (YX(DTYPE0, idx) + asum) * window_inv;
+                            YX(DTYPE0, idx) = (YX(DTYPE0, idx) + asum) / window;
                         }
                     }
                     continue;

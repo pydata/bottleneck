@@ -267,3 +267,18 @@ def test_move_mean_infinities_leave_window(dtype):
     assert_array_almost_equal(
         result, np.array([np.nan, np.nan, np.nan, -np.inf, 3, 14 / 3], dtype=dtype)
     )
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_move_mean_future_nan(dtype):
+    # A later NaN switches the block loop but must not change an earlier mean.
+    a = np.array([0, 1, 1, 3, np.nan], dtype=dtype)
+    for m in (1, 3):
+        assert_equal(bn.move_mean(a, 3, m)[:-1], bn.move_mean(a[:-1], 3, m))
+
+
+@pytest.mark.parametrize("dtype, w", [(np.float32, 41), (np.float64, 49)])
+def test_move_mean_constant_ones(dtype, w):
+    # All partial sums are exact. Every full window should return one.
+    a = np.ones(2 * w, dtype=dtype)
+    assert_equal(bn.move_mean(a, w)[w - 1 :], 1.0)
