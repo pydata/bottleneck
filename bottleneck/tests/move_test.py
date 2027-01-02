@@ -239,3 +239,25 @@ def test_move_mean_window_1():
         "unchanged, but got differences. This is issue #437."
     )
     assert_equal(b, a, err_msg)
+
+
+@pytest.mark.parametrize("func", [bn.move_var, bn.move_std])
+@pytest.mark.parametrize("dtype", [np.float32, np.float64, np.int64])
+def test_move_single_observation(func, dtype):
+    limit = np.iinfo(dtype).max if dtype == np.int64 else np.finfo(dtype).max
+    a = np.array([10**16, 1, 3, 6, limit, -limit, 1], dtype=dtype)
+    assert_equal(func(a, window=1), np.zeros(a.shape))
+    assert np.isnan(func(a, window=1, ddof=1)).all()
+
+
+@pytest.mark.parametrize("func", [bn.move_var, bn.move_std])
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+@pytest.mark.parametrize("min_count", [1, 2])
+@pytest.mark.parametrize("middle", [[1, np.nan], [np.nan, 1]])
+def test_move_single_observation_with_nans(func, dtype, min_count, middle):
+    # The fourth window retains only 1. The fifth either replaces it or adds 3.
+    # Reset even if min_count masks the singleton result.
+    a = np.array([10**16, *middle, np.nan, 3, 4], dtype=dtype)
+    actual = func(a, window=3, min_count=min_count)
+    expected = getattr(bn.slow, func.__name__)(a, window=3, min_count=min_count)
+    assert_equal(actual[3:], expected[3:])
