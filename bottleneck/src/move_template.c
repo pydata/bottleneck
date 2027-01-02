@@ -263,13 +263,15 @@ MOVE_MAIN(move_mean, 0)
 MOVE(NAME, DTYPE0) {
     Py_ssize_t count;
     npy_DTYPE0 delta, amean, assqdm, ai, aold, yi, count_inv, ddof_inv;
+    npy_DTYPE0 last;
     INIT(NPY_DTYPE0)
     BN_BEGIN_ALLOW_THREADS
     WHILE {
-        amean = assqdm = count = 0;
+        last = amean = assqdm = count = 0;
         WHILE0 {
             ai = AI(DTYPE0);
             if (ai == ai) {
+                last = ai;
                 count += 1;
                 delta = ai - amean;
                 amean += delta / count;
@@ -280,6 +282,7 @@ MOVE(NAME, DTYPE0) {
         WHILE1 {
             ai = AI(DTYPE0);
             if (ai == ai) {
+                last = ai;
                 count += 1;
                 delta = ai - amean;
                 amean += delta / count;
@@ -301,12 +304,20 @@ MOVE(NAME, DTYPE0) {
             ai = AI(DTYPE0);
             aold = AOLD(DTYPE0);
             if (ai == ai) {
+                last = ai;
                 if (aold == aold) {
-                    delta = ai - aold;
-                    aold -= amean;
-                    amean += delta * count_inv;
-                    ai -= amean;
-                    assqdm += (ai + aold) * delta;
+                    if (count == 1 && Py_IS_FINITE(amean) && Py_IS_FINITE(ai)) {
+                        /* The sole observation is being replaced. Even the
+                           difference between two finite values can overflow. */
+                        amean = ai;
+                        assqdm = 0;
+                    } else {
+                        delta = ai - aold;
+                        aold -= amean;
+                        amean += delta * count_inv;
+                        ai -= amean;
+                        assqdm += (ai + aold) * delta;
+                    }
                 } else {
                     count++;
                     count_inv = 1.0 / count;
@@ -320,7 +331,12 @@ MOVE(NAME, DTYPE0) {
                     count--;
                     count_inv = 1.0 / count;
                     ddof_inv = 1.0 / (count - ddof);
-                    if (count > 0) {
+                    if (count == 1 && Py_IS_FINITE(amean)) {
+                        /* Only the last non-NaN remains. Recover its exact
+                           value even if min_count masks this result. */
+                        amean = last;
+                        assqdm = 0;
+                    } else if (count > 0) {
                         delta = aold - amean;
                         amean -= delta * count_inv;
                         assqdm -= delta * (aold - amean);
@@ -350,7 +366,7 @@ MOVE(NAME, DTYPE0) {
 /* dtype = [['int64', 'float64'], ['int32', 'float64']] */
 MOVE(NAME, DTYPE0) {
     int winddof = window - ddof;
-    npy_DTYPE1 delta, amean, assqdm, yi, ai, aold;
+    npy_DTYPE1 delta, amean, assqdm, yi = BN_NAN, ai, aold;
     npy_DTYPE1 window_inv = 1.0 / window, winddof_inv = 1.0 / winddof;
     INIT(NPY_DTYPE1)
     BN_BEGIN_ALLOW_THREADS
@@ -370,6 +386,14 @@ MOVE(NAME, DTYPE0) {
             assqdm += delta * (ai - amean);
             yi = FUNC(assqdm / (INDEX + 1 - ddof));
             YI(DTYPE1) = yi;
+        }
+        if (window == 1) {
+            /* Every integer singleton has the same result as the first. */
+            WHILE2 {
+                YI(DTYPE1) = yi;
+            }
+            NEXT2
+            continue;
         }
         WHILE2 {
             ai = AI(DTYPE0);
